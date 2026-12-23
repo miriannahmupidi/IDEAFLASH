@@ -1,0 +1,313 @@
+
+
+<!DOCTYPE html>
+
+<html lang="fr">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>IDEAFLASH</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{margin:0;font-family:Arial,sans-serif;background:#f5f7fb;color:#172033}
+
+header{background:#101b35;color:white;padding:24px 18px}
+
+header h1{margin:0;font-size:27px}
+
+header p{color:#cbd5e1}
+
+nav{display:flex;gap:8px;overflow:auto;padding:12px;background:white;position:sticky;top:0}
+
+nav button{border:0;background:#edf1f8;padding:12px;border-radius:9px;white-space:nowrap}
+
+nav button.active{background:#2458e8;color:white}
+
+main{padding:18px;max-width:750px;margin:auto}
+
+.card{background:white;padding:18px;border-radius:14px;margin:14px 0;box-shadow:0 3px 14px #15264b12}
+
+h2{color:#18366e}
+
+input,textarea,select{width:100%;padding:13px;margin:8px 0;border:1px solid #ccd3df;border-radius:9px;font-size:16px}
+
+button.primary{background:#2458e8;color:white;border:0;padding:13px 18px;border-radius:9px;font-size:15px}
+
+button.delete{background:#fee2e2;color:#991b1b;border:0;padding:9px;border-radius:8px}
+
+.hero{background:linear-gradient(135deg,#173a91,#6638c9);color:white;padding:24px;border-radius:16px}
+
+.hero h2{color:white}
+
+small{color:#64748b}
+
+.hidden{display:none}
+
+.idea{border-left:4px solid #2458e8}
+
+footer{text-align:center;padding:25px;color:#64748b}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h1>⚡ IDEAFLASH</h1>
+
+<p>Your ideas, your opportunities.</p>
+
+</header>
+
+<nav>
+
+<button class="active" onclick="show('home',this)">Accueil</button>
+
+<button onclick="show('ideas',this)">Idées</button>
+
+<button onclick="show('generator',this)">Générateur</button>
+
+<button onclick="show('publish',this)">Publier</button>
+
+</nav>
+
+<main>
+
+<section id="home">
+
+<div class="hero">
+
+<h2>Transforme tes idées en opportunités !</h2>
+
+<p>Découvre, crée et développe ton business avec IDEAFLASH.</p>
+
+<button class="primary" onclick="show('generator',document.querySelectorAll('nav button')[2])">Créer mon business</button>
+
+</div>
+
+<div class="card">
+
+<h2>Bienvenue sur IDEAFLASH</h2>
+
+<p>Une plateforme pour les entrepreneurs, créateurs et personnes qui veulent lancer leurs projets.</p>
+
+</div>
+
+<div class="card">
+
+<h2>Nos possibilités</h2>
+
+<p>💡 Découvrir des idées de business</p>
+
+<p>🚀 Générer un projet en quelques clics</p>
+
+<p>🏪 Découvrir les activités en ligne et physiques</p>
+
+<p>🤝 Publier ses offres et trouver des clients</p>
+
+</div>
+
+</section>
+
+<section id="ideas" class="hidden">
+
+<h2>💡 Idées de business</h2>
+
+<div class="card idea">
+
+<h3>Vente de vêtements</h3>
+
+<p>Créer une boutique de vêtements sur Internet ou dans un marché local.</p>
+
+<small>Business physique et en ligne</small>
+
+</div>
+
+<div class="card idea">
+
+<h3>Création de contenu</h3>
+
+<p>Créer des vidéos et développer une activité sur les réseaux sociaux.</p>
+
+<small>Business en ligne</small>
+
+</div>
+
+<div class="card idea">
+
+<h3>Restauration</h3>
+
+<p>Proposer des repas et un service de livraison.</p>
+
+<small>Business physique</small>
+
+</div>
+
+<div class="card idea">
+
+<h3>Services de couture</h3>
+
+<p>Créer un atelier de couture et prendre des commandes.</p>
+
+<small>Business physique et en ligne</small>
+
+</div>
+
+</section>
+
+<section id="generator" class="hidden">
+
+<h2>🚀 Générateur de business</h2>
+
+<div class="card">
+
+<p>Quel type de business veux-tu créer ?</p>
+
+<select id="type">
+
+<option>Business en ligne</option>
+
+<option>Business physique</option>
+
+<option>Les deux</option>
+
+</select>
+
+<p>Quel est ton budget de départ ?</p>
+
+<select id="budget">
+
+<option>Moins de 20 $</option>
+
+<option>20 à 100 $</option>
+
+<option>100 à 500 $</option>
+
+<option>Plus de 500 $</option>
+
+</select>
+
+<p>Dans quel domaine ?</p>
+
+<input id="domain" placeholder="Ex : mode, beauté, alimentation...">
+
+<button class="primary" onclick="generate()">Générer mon idée</button>
+
+<div id="result"></div>
+
+</div>
+
+</section>
+
+<section id="publish" class="hidden">
+
+<h2>📢 Publier une annonce</h2>
+
+<div class="card">
+
+<input id="title" placeholder="Nom de ton activité ou produit">
+
+<textarea id="description" placeholder="Décris ton offre..."></textarea>
+
+<input id="contact" placeholder="Ton numéro WhatsApp ou contact">
+
+<button class="primary" onclick="publish()">Publier mon annonce</button>
+
+</div>
+
+<div id="announcements"></div>
+
+</section>
+
+</main>
+
+<footer>IDEAFLASH © 2026 — Your ideas, your opportunities.</footer>
+
+<script>
+
+function show(id,btn){
+
+document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+
+document.getElementById(id).classList.remove('hidden');
+
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+
+if(btn)btn.classList.add('active');
+
+}
+
+function generate(){
+
+let type=document.getElementById('type').value;
+
+let budget=document.getElementById('budget').value;
+
+let domain=document.getElementById('domain').value||'un domaine de ton choix';
+
+document.getElementById('result').innerHTML=
+
+'<div class="card"><h3>Ton idée de business</h3><p>Créer une activité dans le domaine : <b>'+domain+'</b>.</p><p>Type : '+type+'</p><p>Budget : '+budget+'</p><p>Commence petit, teste ton offre auprès de clients et réinvestis tes premiers bénéfices.</p></div>';
+
+}
+
+function publish(){
+
+let title=document.getElementById('title').value.trim();
+
+let description=document.getElementById('description').value.trim();
+
+let contact=document.getElementById('contact').value.trim();
+
+if(!title||!description||!contact){alert('Remplis les trois champs.');return;}
+
+let ads=JSON.parse(localStorage.getItem('ideaAds')||'[]');
+
+ads.unshift({title,description,contact});
+
+localStorage.setItem('ideaAds',JSON.stringify(ads));
+
+document.getElementById('title').value='';
+
+document.getElementById('description').value='';
+
+document.getElementById('contact').value='';
+
+displayAds();
+
+}
+
+function displayAds(){
+
+let ads=JSON.parse(localStorage.getItem('ideaAds')||'[]');
+
+document.getElementById('announcements').innerHTML=ads.map(a=>
+
+'<div class="card"><h3>'+escapeHTML(a.title)+'</h3><p>'+escapeHTML(a.description)+'</p><p>Contact : '+escapeHTML(a.contact)+'</p></div>'
+
+).join('');
+
+}
+
+function escapeHTML(s){
+
+return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+}
+
+displayAds();
+
+</script>
+
+</body>
+
+</html>
