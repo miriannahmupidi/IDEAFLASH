@@ -21,7 +21,6 @@ input,textarea,select{width:100%;padding:13px;margin:8px 0;border:1px solid #ccd
 input:focus,textarea:focus,select:focus{outline:2px solid #2458e8;border-color:#2458e8}
 button{cursor:pointer}
 button.primary{background:#2458e8;color:white;border:0;padding:13px 18px;border-radius:9px;font-size:15px}
-button.delete{background:#fee2e2;color:#991b1b;border:0;padding:11px;border-radius:8px}
 a.whatsapp{display:inline-block;background:#12753a;color:white;text-decoration:none;padding:11px 14px;border-radius:8px;margin:0 8px 8px 0}
 .hero{background:linear-gradient(135deg,#173a91,#6638c9);color:white;padding:24px;border-radius:16px;min-height:220px;display:flex;flex-direction:column;justify-content:center}
 .hero h2{color:white}
@@ -116,12 +115,13 @@ footer{text-align:center;padding:25px;color:#64748b}
 <section id="publish" class="hidden">
 <h2>📢 Publier une annonce</h2>
 <div class="card">
-<input id="title" placeholder="Nom de ton activité ou produit">
-<textarea id="description" placeholder="Décris ton offre..."></textarea>
-<input id="city" placeholder="Ville">
-<input id="country" placeholder="Pays">
-<input id="contact" type="tel" placeholder="WhatsApp avec indicatif (ex : +243...)">
-<button class="primary" onclick="publish()">Publier mon annonce</button>
+<p><small>Ton annonce et ton numéro seront visibles par tout le monde.</small></p>
+<input id="title" maxlength="120" placeholder="Nom de ton activité ou produit">
+<textarea id="description" maxlength="2000" placeholder="Décris ton offre..."></textarea>
+<input id="city" maxlength="100" placeholder="Ville">
+<input id="country" maxlength="100" placeholder="Pays">
+<input id="contact" type="tel" maxlength="30" placeholder="WhatsApp avec indicatif (ex : +243...)">
+<button id="publishBtn" class="primary" onclick="publish()">Publier mon annonce</button>
 </div>
 <div id="announcements"></div>
 </section>
@@ -146,66 +146,60 @@ function generate(){
     '<div class="card"><h3>Ton idée de business</h3><p>Créer une activité dans le domaine : <b>'+escapeHTML(domain)+'</b>.</p><p>Type : '+type+'</p><p>Budget : '+budget+'</p><p>Commence petit, teste ton offre auprès de clients et réinvestis tes premiers bénéfices.</p></div>';
 }
 
-function getAds(){
-  return JSON.parse(localStorage.getItem('ideaAds')||'[]');
-}
-
-function saveAds(ads){
-  localStorage.setItem('ideaAds',JSON.stringify(ads));
-}
-
 // Renvoie les chiffres d'un numéro international, ou '' s'il n'est pas valide
 function phoneNumber(text){
   const clean=String(text).replace(/[\s().-]/g,'').replace(/^00/,'+');
   return /^\+[1-9]\d{7,14}$/.test(clean) ? clean.slice(1) : '';
 }
 
-function publish(){
+async function publish(){
   const ad={};
   const fields=['title','description','city','country','contact'];
   fields.forEach(f=>ad[f]=document.getElementById(f).value.trim());
   if(fields.some(f=>!ad[f])){alert('Remplis tous les champs.');return;}
   if(!phoneNumber(ad.contact)){alert('Écris le numéro avec + et l’indicatif du pays, par exemple +243 ou +33.');return;}
-  const ads=getAds();
-  ads.unshift(ad);
-  saveAds(ads);
+  if(!window.supabase){alert('Connexion impossible. Vérifie Internet puis recharge la page.');return;}
+
+  const btn=document.getElementById('publishBtn');
+  btn.disabled=true;
+  const {error}=await window.supabase.from('announcements').insert(ad);
+  btn.disabled=false;
+
+  if(error){alert('Publication impossible : '+error.message);return;}
   fields.forEach(f=>document.getElementById(f).value='');
+  alert('Annonce publiée !');
   displayAds();
 }
 
-function deleteAd(index){
-  if(!confirm('Supprimer cette annonce ?'))return;
-  const ads=getAds();
-  ads.splice(index,1);
-  saveAds(ads);
-  displayAds();
-}
+async function displayAds(){
+  const box=document.getElementById('announcements');
+  const {data,error}=await window.supabase
+    .from('announcements')
+    .select('*')
+    .order('created_at',{ascending:false})
+    .limit(100);
 
-function displayAds(){
-  document.getElementById('announcements').innerHTML=getAds().map((a,i)=>{
-    const place=[a.city,a.country].filter(Boolean).join(', ');
+  if(error){box.innerHTML='<p>Impossible de charger les annonces.</p>';return;}
+
+  box.innerHTML=data.map(a=>{
     const number=phoneNumber(a.contact);
     return '<div class="card"><h3>'+escapeHTML(a.title)+'</h3>'+
       '<p>'+escapeHTML(a.description)+'</p>'+
-      (place?'<p>📍 '+escapeHTML(place)+'</p>':'')+
+      '<p>📍 '+escapeHTML(a.city)+', '+escapeHTML(a.country)+'</p>'+
       '<p>Contact : '+escapeHTML(a.contact)+'</p>'+
       (number?'<a class="whatsapp" href="https://wa.me/'+number+'" target="_blank" rel="noopener">Contacter sur WhatsApp</a>':'')+
-      '<button class="delete" onclick="deleteAd('+i+')">Supprimer</button></div>';
+      '</div>';
   }).join('');
 }
 
 function escapeHTML(s){
   return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-
-displayAds();
 </script>
 <script type="module">
-
   import { supabase } from './supabase.js';
-
   window.supabase = supabase;
-
+  displayAds();
 </script>
 </body>
 </html>
