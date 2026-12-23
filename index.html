@@ -200,6 +200,12 @@ function escapeHTML(s){
 
 displayAds();
 </script>
+<script type="module">
 
+  import { supabase } from './supabase.js';
+
+  window.supabase = supabase;
+
+</script>
 </body>
 </html>
