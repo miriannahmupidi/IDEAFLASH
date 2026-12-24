@@ -203,3 +203,25 @@ function escapeHTML(s){
 </script>
 </body>
 </html>
+<script>
+(function(){
+  const box=document.getElementById('announcements');
+  const search=document.createElement('input');
+  search.type='search';
+  search.placeholder='🔎 Chercher par ville';
+  box.before(search);
+
+  const simple=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+
+  function filterAds(){
+    const wanted=simple(search.value);
+    box.querySelectorAll('.card').forEach(card=>{
+      const city=card.querySelectorAll('p')[1].textContent.replace('📍','').split(',')[0];
+      card.classList.toggle('hidden',!simple(city).includes(wanted));
+    });
+  }
+
+  search.addEventListener('input',filterAds);
+  new MutationObserver(filterAds).observe(box,{childList:true});
+})();
+</script>
