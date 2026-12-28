@@ -4,10 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>IDEAFLASH</title>
+  <link rel="apple-touch-icon" href="IMG_4920.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-
-  <link rel="apple-touch-icon" href="IMG_4809.png">
-  <style>
+<style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f5f7fb;color:#172033}
 header{background:#101b35;color:white;padding:24px 18px}
@@ -25,12 +24,24 @@ input:focus,textarea:focus,select:focus{outline:2px solid #2458e8;border-color:#
 button{cursor:pointer}
 button.primary{background:#2458e8;color:white;border:0;padding:13px 18px;border-radius:9px;font-size:15px}
 a.whatsapp{display:inline-block;background:#12753a;color:white;text-decoration:none;padding:11px 14px;border-radius:8px;margin:0 8px 8px 0}
+button.delete{background:#b42318;color:white;border:0;padding:11px 14px;border-radius:8px}
 .hero{background:linear-gradient(135deg,#173a91,#6638c9);color:white;padding:24px;border-radius:16px;min-height:220px;display:flex;flex-direction:column;justify-content:center}
 .hero h2{color:white}
 small{color:#64748b}
 .hidden{display:none}
 .idea{border-left:4px solid #2458e8}
 footer{text-align:center;padding:25px;color:#64748b}
+footer button{background:none;border:0;color:#64748b;text-decoration:underline;font-size:14px}
+</style>
+  <style>
+header{background:#101b44}
+header h1{color:#f5b800}
+body{background:#fff8e1}
+.hero{background:#101b44;color:white}
+h2{color:#101b44}
+.hero h2{color:#f5b800}
+nav button.active{background:#f5b800;color:#101b44}
+button.primary{background:#f5b800;color:#101b44}
 </style>
 </head>
 <body>
@@ -129,16 +140,33 @@ footer{text-align:center;padding:25px;color:#64748b}
 <div id="announcements"></div>
 </section>
 
+<section id="creator" class="hidden">
+<h2>🔐 Espace créatrice</h2>
+<div class="card" id="loginBox">
+<input id="email" type="email" autocomplete="username" placeholder="Ton adresse e-mail">
+<input id="password" type="password" autocomplete="current-password" placeholder="Ton mot de passe">
+<button class="primary" onclick="login()">Me connecter</button>
+</div>
+<div class="card hidden" id="loggedBox">
+<p>✅ Tu es connectée comme créatrice.</p>
+<button class="primary" onclick="logout()">Me déconnecter</button>
+</div>
+</section>
+
 </main>
 
-<footer>IDEAFLASH © 2026 — Your ideas, your opportunities.</footer>
+<footer>IDEAFLASH © 2026 — Your ideas, your opportunities.<br><br>
+<button onclick="show('creator')">Espace créatrice</button></footer>
 
 <script>
+let isCreator=false;
+
 function show(id,btn){
   document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
   document.getElementById(id).classList.remove('hidden');
   document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
   if(btn)btn.classList.add('active');
+  if(id==='creator')window.scrollTo(0,0);
 }
 
 function generate(){
@@ -174,6 +202,45 @@ async function publish(){
   displayAds();
 }
 
+async function checkCreator(){
+  const {data:{session}}=await window.supabase.auth.getSession();
+  isCreator=false;
+  if(session){
+    const {data,error}=await window.supabase.rpc('is_creator');
+    if(error)alert('Vérification impossible : '+error.message);
+    isCreator=data===true;
+  }
+  document.getElementById('loginBox').classList.toggle('hidden',isCreator);
+  document.getElementById('loggedBox').classList.toggle('hidden',!isCreator);
+  displayAds();
+}
+
+async function login(){
+  if(!window.supabase){alert('Connexion impossible. Vérifie Internet puis recharge la page.');return;}
+  const email=document.getElementById('email').value.trim();
+  const password=document.getElementById('password').value;
+  if(!email||!password){alert('Écris ton e-mail et ton mot de passe.');return;}
+  const {error}=await window.supabase.auth.signInWithPassword({email,password});
+  if(error){alert('Connexion impossible : '+error.message);return;}
+  document.getElementById('password').value='';
+  await checkCreator();
+  alert(isCreator?'Bienvenue, créatrice !':'Ce compte n’est pas celui de la créatrice.');
+}
+
+async function logout(){
+  await window.supabase.auth.signOut();
+  await checkCreator();
+}
+
+async function deleteAd(id){
+  if(!confirm('Supprimer cette annonce ?'))return;
+  const {data,error}=await window.supabase.from('announcements').delete().eq('id',id).select();
+  if(error){alert('Suppression impossible : '+error.message);return;}
+  if(!data.length){alert('Suppression refusée. Reconnecte-toi.');return;}
+  alert('Annonce supprimée.');
+  displayAds();
+}
+
 async function displayAds(){
   const box=document.getElementById('announcements');
   const {data,error}=await window.supabase
@@ -191,8 +258,11 @@ async function displayAds(){
       '<p>📍 '+escapeHTML(a.city)+', '+escapeHTML(a.country)+'</p>'+
       '<p>Contact : '+escapeHTML(a.contact)+'</p>'+
       (number?'<a class="whatsapp" href="https://wa.me/'+number+'" target="_blank" rel="noopener">Contacter sur WhatsApp</a>':'')+
+      (isCreator?'<button class="delete" data-id="'+escapeHTML(a.id)+'">Supprimer</button>':'')+
       '</div>';
   }).join('');
+
+  box.querySelectorAll('button.delete').forEach(b=>b.onclick=()=>deleteAd(b.dataset.id));
 }
 
 function escapeHTML(s){
@@ -202,10 +272,8 @@ function escapeHTML(s){
 <script type="module">
   import { supabase } from './supabase.js';
   window.supabase = supabase;
-  displayAds();
+  checkCreator();
 </script>
-</body>
-</html>
 <script>
 (function(){
   const box=document.getElementById('announcements');
@@ -228,3 +296,5 @@ function escapeHTML(s){
   new MutationObserver(filterAds).observe(box,{childList:true});
 })();
 </script>
+</body>
+</html>
